@@ -22,6 +22,19 @@ Once you get confirmation, kick off the experimentation.
 
 Each experiment runs on a single GPU. The training script runs for a **fixed time budget of 5 minutes** (wall clock training time, excluding startup/compilation). You launch it simply as: `uv run train.py`.
 
+## Hardware Constraints (AMD/ROCm Fork)
+- GPU: AMD Radeon RX 9070 XT (16GB VRAM, RDNA4, gfx1201)
+- Backend: ROCm (not CUDA). PyTorch presents ROCm as `torch.cuda`.
+- FlashAttention-3 is NOT available. We use PyTorch's native `F.scaled_dot_product_attention`.
+- `torch.compile` may be flaky on ROCm. Disable with `AUTORESEARCH_COMPILE=0` if it crashes.
+- TF32 is NOT supported on this GPU. Do not enable it.
+- Maximum VRAM budget: ~14GB usable (OS/desktop overhead eats ~2GB).
+- If you hit OOM, reduce `DEVICE_BATCH_SIZE` or `DEPTH` first.
+- bf16 is supported and preferred over fp32.
+- Do NOT add `kernels`, `flash-attn`, or any NVIDIA-specific dependencies.
+- Matmul performance is this GPU's strength. Prefer matmul-heavy architectures (standard transformers are fine).
+- If training is unstable (NaN loss), try: reduce learning rate, switch bf16 to fp32, disable fused optimizers.
+
 **What you CAN do:**
 - Modify `train.py` — this is the only file you edit. Everything is fair game: model architecture, optimizer, hyperparameters, training loop, batch size, model size, etc.
 
